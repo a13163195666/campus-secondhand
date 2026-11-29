@@ -35,12 +35,7 @@ const list = computed(() => {
     <h1>商品首页</h1>
 
     <div class="filters">
-      <input
-        v-model="keyword"
-        type="text"
-        placeholder="搜索商品名称，如：教材"
-        class="input"
-      />
+      <input v-model="keyword" type="text" placeholder="搜索商品名称，如：教材" class="input" />
       <select v-model="category" class="input">
         <option value="">全部分类</option>
         <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>

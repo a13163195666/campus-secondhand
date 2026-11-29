@@ -4,34 +4,53 @@ import { initialProducts } from '../data/products'
 
 const STORAGE_KEY = 'campus-secondhand:products'
 
-// 读取本地缓存；缓存损坏或格式不对时回退到初始数据
-function loadProducts() {
+function loadMarket() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return [...initialProducts]
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed) || parsed.length === 0) return [...initialProducts]
-    return parsed
+    const cached = JSON.parse(localStorage.getItem(STORAGE_KEY))
+    if (Array.isArray(cached)) return { products: cached, orders: [] }
+    if (Array.isArray(cached?.products) && Array.isArray(cached.orders)) return cached
   } catch {
-    return [...initialProducts]
+    // 损坏或不可读取的缓存回退到演示数据。
   }
+  return { products: initialProducts.map((product) => ({ ...product })), orders: [] }
 }
 
 export const useProductStore = defineStore('product', () => {
-  const products = ref(loadProducts())
+  const cached = loadMarket()
+  const products = ref(cached.products)
+  const orders = ref(cached.orders)
+  let applyingTransaction = false
 
-  // 任何改动自动写回本地，刷新后仍在
+  function saveMarket(nextProducts, nextOrders) {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ products: nextProducts, orders: nextOrders }),
+    )
+  }
+
   watch(
     products,
     (value) => {
+      if (applyingTransaction) return
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
+        saveMarket(value, orders.value)
       } catch (error) {
         console.warn('[productStore] 保存到本地失败', error)
       }
     },
-    { deep: true },
+    { deep: true, flush: 'sync' },
   )
+
+  function commitTransaction(nextProducts, nextOrders) {
+    saveMarket(nextProducts, nextOrders)
+    applyingTransaction = true
+    try {
+      products.value = nextProducts
+      orders.value = nextOrders
+    } finally {
+      applyingTransaction = false
+    }
+  }
 
   function getProducts() {
     return products.value
@@ -51,8 +70,9 @@ export const useProductStore = defineStore('product', () => {
 
   function addProduct(product) {
     const maxId = products.value.reduce((max, p) => Math.max(max, p.id), 0)
+    const maxOrderedId = orders.value.reduce((max, order) => Math.max(max, order.productId), 0)
     const newProduct = {
-      id: maxId + 1,
+      id: Math.max(maxId, maxOrderedId) + 1,
       status: 'available',
       createdAt: new Date().toISOString(),
       ...product,
@@ -77,6 +97,8 @@ export const useProductStore = defineStore('product', () => {
 
   return {
     products,
+    orders,
+    commitTransaction,
     getProducts,
     getAvailableProducts,
     getProductById,

@@ -1,44 +1,39 @@
-# campus-secondhand
+# 校园二手交易平台
 
-This template should help get you started developing with Vue 3 in Vite.
+面向校内同学的二手商品展示与模拟交易项目。用户可以浏览、搜索、筛选和排序在售商品，查看商品详情，发布商品，以及通过演示身份模拟下单和确认交易。
 
-## Recommended IDE Setup
+## 运行
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+使用 Node.js 22.18 及以上的 22.x 版本，或 Node.js 24.12 及以上版本。
 
 ```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
+npm ci
 npm run dev
-```
-
-### Compile and Minify for Production
-
-```sh
 npm run build
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
 npm run lint
+npm run format:check
 ```
+
+首次也可使用 `npm install`。开发地址以终端输出为准，构建文件在 `dist/`。
+
+## 页面
+
+| 路径 | 用途 |
+| --- | --- |
+| `/` | 在售列表、标题搜索、分类筛选、价格排序 |
+| `/product/:id` | 商品详情、演示身份切换、模拟下单 |
+| `/publish` | 商品发布与表单校验，发布者为用户 101 |
+| `/orders` | 我买到的、我卖出的、卖家确认完成 |
+| `/profile` | 个人中心入口，当前版本为占位页 |
+
+## 数据和限制
+
+技术栈为 Vue 3、Vue Router、Pinia、Vite 和响应式 CSS。商品初始数据来自 `src/data/products.js`。商品与订单保存在当前浏览器的 `localStorage`，旧商品缓存会继续读取。订单保存标题和价格快照，只有卖家可以确认待完成订单。演示身份切换影响详情及订单页，刷新后恢复为用户 101。
+
+交易为本地模拟，无真实账户、收付款、聊天、物流、取消退款或跨设备同步。个人中心、收藏和上下架管理待小组整合。请在同一标签页演示交易流程。
+
+## 分工与演示
+
+小组角色与成员见 [团队约定](docs/conventions.md)。测试用例、演示顺序以及 M5 代码说明见 [M5 测试与演示](docs/m5-test-and-demo.md)。
+
+M5 使用 Codex 辅助实现订单逻辑和页面、整理文档及执行本地验证。答辩时可从 `src/stores/orderStore.js` 说明身份校验和状态变化，再从 `src/stores/productStore.js` 说明保存失败时如何保持商品和订单状态一致。
