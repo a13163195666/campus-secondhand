@@ -9,10 +9,13 @@ import { productStatusLabels } from '../data/productStatus'
 import { useFavoriteStore } from '../stores/favoriteStore'
 import { useAccountStore } from '../stores/accountStore'
 import ProductComments from '../components/ProductComments.vue'
+import OrderIdentity from '../components/OrderIdentity.vue'
+import { useOrderStore } from '../stores/orderStore'
 import { useProductStore } from '../stores/productStore'
 
 const route = useRoute()
 const store = useProductStore()
+const orders = useOrderStore()
 
 const favoriteStore = useFavoriteStore()
 const account = useAccountStore()
@@ -30,13 +33,10 @@ const hidden = computed(
   () => product.value?.status === 'offline' && product.value.sellerId !== account.userId,
 )
 const selected = computed(() => favoriteStore.hasFavorite(account.userId, product.value?.id))
-watch(
-  () => route.params.id,
-  () => {
-    saveFailed.value = false
-    purchaseFeedback.value = ''
-  },
-)
+watch([() => route.params.id, () => orders.userId], () => {
+  saveFailed.value = false
+  purchaseFeedback.value = ''
+})
 
 function toggleFavorite() {
   if (!product.value || hidden.value || (!selected.value && product.value.status !== 'available'))
@@ -45,13 +45,8 @@ function toggleFavorite() {
 }
 
 function buyProduct() {
-  try {
-    purchaseFeedback.value = store.buyProduct(product.value.id, account.userId)
-      ? '购买成功，可在订单的「我买到的」查看。'
-      : '该商品当前无法购买。'
-  } catch {
-    purchaseFeedback.value = '购买记录保存失败，请重试。'
-  }
+  purchaseFeedback.value =
+    orders.placeOrder(product.value.id) || '购买成功，可在订单的「我买到的」查看。'
 }
 </script>
 
@@ -83,6 +78,7 @@ function buyProduct() {
           <span class="tag">{{ product.condition }}</span>
           <span class="tag">{{ productStatusLabels[product.status] || product.status }}</span>
         </p>
+        <OrderIdentity />
         <div v-if="selected || product.status === 'available'" class="actions">
           <FavoriteButton
             :selected="selected"
@@ -91,7 +87,7 @@ function buyProduct() {
           />
           <p v-if="saveFailed" role="alert">收藏更新失败，请重试。</p>
           <button
-            v-if="product.status === 'available' && product.sellerId !== account.userId"
+            v-if="!orders.purchaseError(product)"
             class="buy"
             type="button"
             @click="buyProduct"

@@ -1,44 +1,54 @@
-# campus-secondhand
+# 校园二手交易平台
 
-This template should help get you started developing with Vue 3 in Vite.
+面向校内同学的 Web 前端实训项目。买家可搜索所需的教材和生活用品，卖家可发布闲置、编辑或下架自己的商品。项目支持在同一浏览器中演示下单和卖家确认。
 
-## Recommended IDE Setup
+## 运行与构建
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+需要 Node.js 22.18+（22.x）或 24.12+。
 
 ```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
+npm ci
 npm run dev
-```
-
-### Compile and Minify for Production
-
-```sh
 npm run build
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
+npm run preview
 npm run lint
+npm run format:check
 ```
+
+首次也可使用 `npm install`。访问终端显示的地址。构建产物位于 `dist/`。部署到静态服务器时，需要配置页面路径回退到 `index.html`，以支持直接访问或刷新 Vue Router 页面。演示账号的密码操作需要浏览器安全上下文，本地可使用 localhost。
+
+## 页面与功能
+
+| 路径 | 用途 |
+| --- | --- |
+| `/` | 在售商品、搜索、分类筛选、价格排序 |
+| `/product/:id` | 商品详情、收藏、评论、模拟购买 |
+| `/publish` | 校验并发布商品，支持可选图片 |
+| `/product/:id/edit` | 编辑自己的未售商品 |
+| `/profile` | 本地账号、我的发布、上下架、删除 |
+| `/orders` | 买入和卖出订单、卖家确认完成 |
+| `/favorites` | 当前身份的收藏列表 |
+
+Vue 3 负责组件与响应式界面，Vue Router 管理导航，Pinia 管理共享状态，Vite 负责开发和构建。使用响应式 CSS、ESLint 和 Prettier。
+
+## 数据来源与已知限制
+
+演示商品来自 `src/data/products.js`。商品和订单一起写入浏览器的 `localStorage`，收藏、评论与演示账号也存放在当前浏览器。数据不会跨设备同步，清除站点数据会重置演示。账号没有服务端校验，请使用专用演示密码。
+
+访客默认以用户 101 发布和管理商品。详情和订单页可以切换 101/102 模拟买卖，刷新后交易身份回到 101。登录本地演示账号后，发布、管理和交易使用该账号的 ID。
+
+项目仅演示交易，不接入真实支付、物流或退款。同一浏览器的多个标签页没有实时同步，演示时请使用同一标签页。
+
+## 成员与分工
+
+| 成员 | 分工 |
+| --- | --- |
+| Pine · M1 | 工程、路由、导航、分支集成与验收 |
+| 张语桐 · M2 | 需求、首页列表、搜索筛选与排序 |
+| 祁点 · M3 | 商品详情、公共组件、界面与响应式 |
+| 吴汶睿 · M4 | 商品状态、表单、发布和商品管理 |
+| 张艺苧 · M5 | 订单交易、测试、文档和演示 |
+
+[需求与页面设计](docs/requirements.md) · [团队约定](docs/conventions.md) · [交易演示步骤](docs/m5-test-and-demo.md) · [M1 集成与答辩](docs/m1-integration.md)
+
+参考 Vue、Vue Router、Pinia、Vite 的官方文档。M1 使用 Codex 协助协调分支冲突、完善交付说明和运行回归验证。原始实现与作者可从 Git 提交记录查看。

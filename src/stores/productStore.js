@@ -1,105 +1,145 @@
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { initialProducts } from '../data/products'
+import { useAccountStore } from './accountStore'
+import { categories, initialProducts } from '../data/products'
 
 const STORAGE_KEY = 'campus-secondhand:products'
+const statuses = ['available', 'offline', 'sold']
 
-// 读取本地缓存；缓存损坏或格式不对时回退到初始数据
-function loadProducts() {
+function isProduct(p) {
+  return (
+    p &&
+    Number.isSafeInteger(p.id) &&
+    p.id > 0 &&
+    Number.isSafeInteger(p.sellerId) &&
+    typeof p.title === 'string' &&
+    p.title.trim() &&
+    Number.isFinite(p.price) &&
+    p.price > 0 &&
+    categories.includes(p.category) &&
+    ['condition', 'description', 'image', 'createdAt'].every((key) => typeof p[key] === 'string') &&
+    statuses.includes(p.status)
+  )
+}
+
+function loadMarket() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return [...initialProducts]
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed) || parsed.length === 0) return [...initialProducts]
-    return parsed
+    if (raw !== null) {
+      const cached = JSON.parse(raw)
+      const saved = Array.isArray(cached) ? cached : cached?.products
+      // 空数组是合法结果：用户删除过的商品不能在刷新后重新出现。
+      if (
+        Array.isArray(saved) &&
+        saved.every(isProduct) &&
+        new Set(saved.map((p) => p.id)).size === saved.length
+      ) {
+        const orders = Array.isArray(cached?.orders)
+          ? cached.orders
+          : saved
+              .filter(
+                (product) => product.status === 'sold' && Number.isSafeInteger(product.buyerId),
+              )
+              .map((product, index) => ({
+                id: index + 1,
+                productId: product.id,
+                buyerId: product.buyerId,
+                sellerId: product.sellerId,
+                titleSnapshot: product.title,
+                priceSnapshot: product.price,
+                status: 'pending',
+                createdAt: product.createdAt,
+                completedAt: null,
+              }))
+        return { products: saved, orders }
+      }
+    }
   } catch {
-    return [...initialProducts]
+    // 缓存无法读取或解析时，仍然允许打开页面。
   }
+  return { products: initialProducts.map((p) => ({ ...p })), orders: [] }
 }
 
 export const useProductStore = defineStore('product', () => {
-  const products = ref(loadProducts())
+  const account = useAccountStore()
+  const cached = loadMarket()
+  const products = ref(cached.products)
+  const orders = ref(cached.orders)
 
-  // 任何改动自动写回本地，刷新后仍在
-  watch(
-    products,
-    (value) => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
-      } catch (error) {
-        console.warn('[productStore] 保存到本地失败', error)
-      }
-    },
-    { deep: true },
-  )
+  // 先写本地，再更新页面。setItem 失败会抛出异常，由页面提示并保留输入。
+  function commitTransaction(nextProducts, nextOrders = orders.value) {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ products: nextProducts, orders: nextOrders }),
+    )
+    products.value = nextProducts
+    orders.value = nextOrders
+  }
 
   function getProducts() {
     return products.value
   }
-
   function getAvailableProducts() {
     return products.value.filter((p) => p.status === 'available')
   }
-
   function getProductById(id) {
     return products.value.find((p) => p.id === Number(id))
   }
-
   function getProductsBySeller(sellerId) {
     return products.value.filter((p) => p.sellerId === Number(sellerId))
   }
 
-  function getProductsByBuyer(buyerId) {
-    return products.value.filter((product) => product.buyerId === buyerId)
-  }
-
-  function addProduct(product) {
-    const maxId = products.value.reduce((max, p) => Math.max(max, p.id), 0)
-    const newProduct = {
-      id: maxId + 1,
+  function addProduct(fields) {
+    const maxOrderedId = orders.value.reduce((max, order) => Math.max(max, order.productId), 0)
+    const maxId = products.value.reduce((max, p) => Math.max(max, p.id), maxOrderedId)
+    const product = {
+      ...fields,
+      sellerId: account.userId,
+      id: Math.max(Date.now(), maxId + 1),
       status: 'available',
       createdAt: new Date().toISOString(),
-      ...product,
     }
-    const next = [...products.value, newProduct]
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-    products.value = next
-    return newProduct
+    if (!isProduct(product)) throw new Error('请检查商品信息。')
+    commitTransaction([...products.value, product])
+    return product
   }
 
   function updateProduct(id, changes) {
-    const target = getProductById(id)
-    if (!target) return null
-    const updated = { ...target, ...changes }
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(products.value.map((product) => (product === target ? updated : product))),
-    )
-    Object.assign(target, changes)
-    return target
-  }
-
-  function buyProduct(id, buyerId) {
     const product = getProductById(id)
-    if (!product || product.status !== 'available' || product.sellerId === buyerId) return null
-    return updateProduct(id, { status: 'sold', buyerId })
+    if (!product) return null
+    if (product.status === 'sold') throw new Error('已售商品不能修改或重新上架。')
+
+    if (product.sellerId !== account.userId) throw new Error('只能修改自己发布的商品。')
+    if (changes.status === 'sold') throw new Error('请通过订单流程完成交易。')
+
+    const updated = {
+      ...product,
+      ...changes,
+      id: product.id,
+      sellerId: product.sellerId,
+      createdAt: product.createdAt,
+    }
+    if (!isProduct(updated)) throw new Error('请检查商品信息。')
+    commitTransaction(products.value.map((p) => (p.id === product.id ? updated : p)))
+    return updated
   }
 
   function removeProduct(id) {
-    const index = products.value.findIndex((p) => p.id === Number(id))
-    if (index === -1) return false
-    products.value.splice(index, 1)
+    const product = getProductById(id)
+    if (!product) return false
+    if (product.sellerId !== account.userId) throw new Error('只能删除自己发布的商品。')
+    commitTransaction(products.value.filter((p) => p.id !== product.id))
     return true
   }
 
   return {
     products,
+    orders,
+    commitTransaction,
     getProducts,
     getAvailableProducts,
     getProductById,
     getProductsBySeller,
-    getProductsByBuyer,
-    buyProduct,
     addProduct,
     updateProduct,
     removeProduct,

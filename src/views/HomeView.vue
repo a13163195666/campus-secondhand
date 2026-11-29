@@ -3,6 +3,7 @@
 import { computed, ref } from 'vue'
 import { useProductStore } from '../stores/productStore'
 import { categories } from '../data/products'
+import SearchBar from '../components/SearchBar.vue'
 import ProductCard from '../components/ProductCard.vue'
 import FavoriteButton from '../components/FavoriteButton.vue'
 import { useAccountStore } from '../stores/accountStore'
@@ -51,13 +52,7 @@ const list = computed(() => {
     </div>
 
     <div class="filters">
-      <input
-        v-model="keyword"
-        type="text"
-        aria-label="搜索商品名称"
-        placeholder="搜索商品名称，如：教材"
-        class="input"
-      />
+      <SearchBar v-model="keyword" />
       <select v-model="category" class="input" aria-label="商品分类">
         <option value="">全部分类</option>
         <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
@@ -69,6 +64,7 @@ const list = computed(() => {
       </select>
     </div>
 
+    <p role="status">找到 {{ list.length }} 件商品</p>
     <p v-if="favoriteError" role="alert">{{ favoriteError }}</p>
     <p v-if="list.length === 0" class="empty">没有找到匹配的商品，换个关键词试试。</p>
 

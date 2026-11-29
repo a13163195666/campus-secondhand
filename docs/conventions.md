@@ -6,9 +6,9 @@
 
 | 角色 | 真实姓名 | GitHub 用户名 | 分支 |
 | --- | --- | --- | --- |
-| 组长（工程、路由、布局、集成） | 贾世爱 | a13163195666 | `feature/leader` |
+| 组长（工程、路由、布局、集成） | Pine | a13163195666 | `feature/leader` |
 | 首页与需求（列表、搜索、筛选、排序、草图） | 张语桐 | xiaoyingtaoddd | `feature/home` |
-| 页面与组件（ProductCard、详情页、手机适配） | 祁点 | ivan737373 | `feature/pages` |
+| 页面与组件（ProductCard、详情页、手机适配） | 祁点 | ivan737373 | `feature/ui-updates` |
 | 数据与交互（store、Mock、发布、个人中心） | 吴汶睿 | Matryoshka64064 | `feature/data` |
 | 订单与测试文档（订单、测试、README、演示） | 张艺苧 | ZTenVIC | `feature/orders` |
 
@@ -25,7 +25,7 @@
 ## 2. 分支规范
 
 - 分支统一用 `feature/` 前缀，**不要有人用 `feat/`**
-- 已有分支：`feature/leader`、`feature/home`、`feature/pages`、`feature/data`、`feature/orders`
+- 已有分支：`feature/leader`、`feature/home`、`feature/ui-updates`、`feature/data`、`feature/orders`
 - 所有人都从最新的 `main` 起步
 
 ```powershell
@@ -56,7 +56,7 @@ git merge main        # 把最新的公共代码同步进自己的分支
 
 ## 4. 模拟用户
 
-本项目不做真实登录，使用固定模拟身份：
+项目支持浏览器本地演示账号。访客默认以 101 发布和管理商品，详情页及订单页可切换交易演示身份；登录后交易和商品均使用该本地账号的 ID。
 
 | 用户 | sellerId | 用途 |
 | --- | --- | --- |

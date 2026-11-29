@@ -1,6 +1,6 @@
 # 校园二手交易平台 · 五人分工详细版
 
-> 组长：贾世爱（M1）。其余成员以 M2—M5 占位，确定后替换真实姓名。
+> 组长：Pine（M1）。成员名单见团队约定。
 > 本文件只定**谁做什么、做到什么程度算完成**，不排具体日期，按阶段推进。
 
 ---
@@ -26,7 +26,7 @@
 
 | 项 | 约定 |
 | --- | --- |
-| 分支 | `feature/leader`、`feature/home`、`feature/pages`、`feature/data`、`feature/profile` |
+| 分支 | `feature/leader`、`feature/home`、`feature/ui-updates`、`feature/data`、`feature/orders` |
 | 合并方式 | 各自推分支 → 在 GitHub 提 PR → 组长审核 → 合并到 `main` |
 | 目录 | `src/components/`、`src/views/`、`src/stores/`、`src/data/`、`src/router/` |
 | 命名 | 统一用 **product**，不用 goods / item / commodity |

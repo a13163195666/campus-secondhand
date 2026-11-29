@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
+import ManagedListings from '../components/ManagedListings.vue'
 import { useAccountStore } from '../stores/accountStore'
 import { acceptedImageTypes, isSupportedImage, readImage } from '../utils/localImage'
 
@@ -216,6 +217,7 @@ function removeAccount() {
         </details>
       </template>
     </div>
+    <ManagedListings :key="store.userId" />
   </section>
 </template>
 

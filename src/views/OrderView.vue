@@ -1,86 +1,91 @@
 <script setup>
 import { computed, ref } from 'vue'
-import EmptyState from '../components/EmptyState.vue'
-import ProductCard from '../components/ProductCard.vue'
-import { useAccountStore } from '../stores/accountStore'
-import { useProductStore } from '../stores/productStore'
+import OrderIdentity from '../components/OrderIdentity.vue'
+import { useOrderStore } from '../stores/orderStore'
 
-const account = useAccountStore()
-const products = useProductStore()
-const showingUploads = ref(true)
-const entries = computed(() =>
-  showingUploads.value
-    ? products.getProductsBySeller(account.userId)
-    : products.getProductsByBuyer(account.userId),
-)
+const orders = useOrderStore()
+const feedback = ref(null)
+const sections = computed(() => [
+  { title: '我买到的', entries: orders.bought, isSeller: false },
+  { title: '我卖出的', entries: orders.sold, isSeller: true },
+])
+const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'short' })
+
+function complete(orderId) {
+  const error = orders.completeOrder(orderId)
+  feedback.value = { userId: orders.userId, error }
+}
 </script>
 
 <template>
-  <section>
-    <div class="heading">
-      <h1>我的订单</h1>
-      <div class="filters" role="group" aria-label="订单分类">
-        <button type="button" :aria-pressed="showingUploads" @click="showingUploads = true">
-          我上传的
-        </button>
-        <button type="button" :aria-pressed="!showingUploads" @click="showingUploads = false">
-          我买到的
-        </button>
-      </div>
-    </div>
-    <EmptyState
-      v-if="!entries.length"
-      :title="showingUploads ? '还没有发布商品' : '暂无购买记录'"
-    />
-    <div v-else class="grid">
-      <ProductCard v-for="product in entries" :key="product.id" :product="product" show-status>
-        <template v-if="showingUploads" #actions>
-          <RouterLink class="edit-link" :to="{ name: 'product-edit', params: { id: product.id } }"
-            >编辑商品</RouterLink
+  <section class="orders">
+    <h1>我的订单</h1>
+    <p>本页仅用于模拟交易，不涉及真实付款。</p>
+    <OrderIdentity />
+
+    <p v-if="feedback?.userId === orders.userId" role="status" :class="{ error: feedback.error }">
+      {{ feedback.error || '交易已确认完成。' }}
+    </p>
+
+    <section v-for="group in sections" :key="group.title">
+      <h2>{{ group.title }}</h2>
+      <p v-if="!group.entries.length">暂无订单。</p>
+      <ul v-else>
+        <li v-for="order in group.entries" :key="order.id">
+          <h3>{{ order.titleSnapshot }}</h3>
+          <p>
+            ¥ {{ order.priceSnapshot.toFixed(2) }} ·
+            {{ order.status === 'pending' ? '待完成' : '已完成' }}
+          </p>
+          <p>下单时间：{{ dateFormat.format(new Date(order.createdAt)) }}</p>
+          <p v-if="order.completedAt">
+            完成时间：{{ dateFormat.format(new Date(order.completedAt)) }}
+          </p>
+          <button
+            v-if="group.isSeller && order.status === 'pending'"
+            type="button"
+            @click="complete(order.id)"
           >
-        </template>
-      </ProductCard>
-    </div>
+            确认完成
+          </button>
+        </li>
+      </ul>
+    </section>
   </section>
 </template>
 
 <style scoped>
-.heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
+.orders {
+  display: grid;
   gap: 12px;
-  margin-bottom: 16px;
 }
-.filters {
-  display: flex;
-  gap: 4px;
+
+ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
 }
-.filters button {
-  padding: 6px 10px;
+
+li {
+  padding: 12px 16px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  color: var(--color-brand);
-  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+button {
+  margin-top: 8px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #4f46e5;
+  color: white;
   font: inherit;
   cursor: pointer;
 }
-.filters button[aria-pressed='true'] {
-  background: var(--color-sky);
-  box-shadow: inset 0 -2px #bb8b42;
-  font-weight: 700;
-}
-.edit-link {
-  padding: 4px 9px;
-  border-radius: 6px;
-  background: var(--color-sky);
-  text-decoration: none;
-  font-size: 13px;
-}
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-  gap: 16px;
+
+.error {
+  color: #b91c1c;
 }
 </style>

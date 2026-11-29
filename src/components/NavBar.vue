@@ -10,6 +10,7 @@ defineEmits(['show-welcome'])
       <button type="button" class="brand" @click="$emit('show-welcome')">校园二手</button>
       <nav class="links">
         <RouterLink to="/">首页</RouterLink>
+        <RouterLink to="/publish">发布</RouterLink>
         <RouterLink to="/orders">订单</RouterLink>
         <RouterLink to="/favorites">收藏</RouterLink>
         <RouterLink to="/profile">个人中心</RouterLink>
@@ -28,7 +29,7 @@ defineEmits(['show-welcome'])
   max-width: 1100px;
   margin: 0 auto;
   padding: 0 16px;
-  height: 56px;
+  min-height: 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
