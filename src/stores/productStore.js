@@ -22,6 +22,25 @@ function isProduct(p) {
   )
 }
 
+function isOrder(order) {
+  return (
+    order &&
+    ['id', 'productId', 'buyerId', 'sellerId'].every(
+      (key) => Number.isSafeInteger(order[key]) && order[key] > 0,
+    ) &&
+    typeof order.titleSnapshot === 'string' &&
+    Number.isFinite(order.priceSnapshot) &&
+    order.priceSnapshot > 0 &&
+    isDateString(order.createdAt) &&
+    ((order.status === 'pending' && order.completedAt === null) ||
+      (order.status === 'completed' && isDateString(order.completedAt)))
+  )
+}
+
+function isDateString(value) {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value))
+}
+
 function loadMarket() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -51,7 +70,7 @@ function loadMarket() {
                 createdAt: product.createdAt,
                 completedAt: null,
               }))
-        return { products: saved, orders }
+        return { products: saved, orders: orders.filter(isOrder) }
       }
     }
   } catch {
